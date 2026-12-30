@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#5B2BE0">
 <script>document.documentElement.className="js";window.onerror=function(){if(!window.READY)document.documentElement.className=""}</script>
-<link rel="stylesheet" href="fonts.css?v=2">
+<link rel="stylesheet" href="fonts.css?v=3">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0E0A1F;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -62,8 +62,8 @@ section[hidden]{display:none}
 <div id="hint">Свайпни вверх</div>
 <div id="start"><b>Рекап чата<br>2026</b><button id="open" type="button" disabled>Загружаю</button><span>С музыкой</span></div>
 <button id="snd" type="button" aria-label="Выключить музыку"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
-<script src="anim.js?v=2"></script>
-<script src="slides.js?v=2"></script>
+<script src="anim.js?v=3"></script>
+<script src="slides.js?v=3"></script>
 <script>
 // Листалка: каждый слайд занимает экран, анимация запускается, когда до него долистали.
 const feed=document.getElementById('feed'),bar=document.getElementById('bar'),hint=document.getElementById('hint'),snd=document.getElementById('snd');
@@ -81,7 +81,9 @@ function build(v){
   if(s.fit=='J'){root.style.height=z.H+'px';const k=root.children;k[0].style.height=z.H+'px';k[0].style.objectFit='cover';k[1].style.top=parseFloat(k[1].style.top)+ex+'px'}
   else if(s.fit!='Z'&&ex>1){top=ex/2;root.style.top=top+'px';for(const[n,y]of[['t',0],['b',top+959]]){const f=document.createElement('div');f.className='fill';f.style.top=y+'px';f.style.height=top+2+'px';const c=s[n];c[0]=='#'?f.style.background=c:f.style.backgroundImage=`url(${c})`;st.appendChild(f)}}
   if(s.open)root.style.overflow='visible';
-  st.appendChild(root);el.appendChild(st);v.st=st;
+  st.appendChild(root);
+  if(s.fit=='Z'&&ex>1){const f=document.createElement('div');f.className='fill';f.style.cssText=`top:952px;height:${ex+12}px;background:${s.bg}`;st.appendChild(f)}
+  el.appendChild(st);v.st=st;
   try{v.an=ANIM(root,s.fn,s.dur);v.an.seek(calm?20000:0)}catch(e){v.an=null}
   if(s.answer)quiz(v,root);
 }
