@@ -2,9 +2,11 @@ function ANIM(R,fn,DUR){
 const AN=[],TK=[];
 const BACK='cubic-bezier(.34,1.56,.64,1)',OUT='cubic-bezier(.16,1,.3,1)',INOUT='cubic-bezier(.65,0,.35,1)';
 const kids=(e=R)=>[...e.children];const $$=(s,e=R)=>[...e.querySelectorAll(s)];const $=(s,e=R)=>e.querySelector(s);
-function mv(e,from,d,dur=600,ease=OUT,o={}){if(!e)return;const a=e.animate([{transform:from},{transform:o.to||'none'}],{delay:d,duration:dur,easing:ease,fill:'both',composite:o.rep?'replace':'add'});a.pause();AN.push(a);
+const ADD=(()=>{try{const a=R.animate([{opacity:1},{opacity:1}],{duration:1,composite:'add'}),r=a.effect.composite==='add';a.cancel();return r}catch(e){return false}})();
+function mv(e,from,d,dur=600,ease=OUT,o={}){if(!e)return;let to=o.to||'none';if(!ADD&&!o.rep){const b=getComputedStyle(e).transform;if(b!='none'){from=b+' '+from;to=b+(to=='none'?'':' '+to)}}
+ const a=e.animate([{transform:from},{transform:to}],{delay:d,duration:dur,easing:ease,fill:'both',composite:ADD&&!o.rep?'add':'replace'});a.pause();AN.push(a);
  if(o.fade!==false){const b=e.animate([{opacity:0},{opacity:1}],{delay:d,duration:Math.min(dur,o.fd||160),fill:'both'});b.pause();AN.push(b)}}
-function kf(e,frames,d,dur,ease='linear',o={}){if(!e)return;const a=e.animate(frames,{delay:d,duration:dur,easing:ease,fill:'both',iterations:o.it||1,direction:o.dir||'normal',composite:o.comp||'replace'});a.pause();AN.push(a)}
+function kf(e,frames,d,dur,ease='linear',o={}){if(!e)return;if(!ADD&&o.comp=='add')return;const a=e.animate(frames,{delay:d,duration:dur,easing:ease,fill:'both',iterations:o.it||1,direction:o.dir||'normal',composite:o.comp||'replace'});a.pause();AN.push(a)}
 const inn=e=>e&&!e.offsetWidth&&e.firstElementChild||e;const pop=(e,d,dur=520)=>mv(inn(e),'scale(0)',d,dur,BACK),up=(e,d,y=90,dur=600)=>mv(e,`translateY(${y}px)`,d,dur),left=(e,d,x=-560,dur=600)=>mv(e,`translateX(${x}px)`,d,dur,OUT,{fade:false});
 const slam=(e,d,s=2.2,dur=380)=>mv(e,`scale(${s})`,d,dur,'cubic-bezier(.3,0,.2,1)',{fd:120});
 function grow(e,d,dur=650,ax='Y',or){e.style.transformOrigin=or||(ax=='Y'?'50% 100%':'0 50%');mv(e,`scale${ax}(0)`,d,dur,OUT,{fade:false})}
@@ -50,6 +52,7 @@ Z01(){const k=kids();pop(k[0],0,900);up(k[1],150);const e=k[3];TK.push(t=>{const
 const f=D[fn]||D[fn.replace(/_.*/,'')]||(/^T0[1235]/.test(fn)?D.card:/^G\da/.test(fn)?D.Ga:/^G\db/.test(fn)?D.Gb:null);
 if(f)f();
 return{seek(t){AN.forEach(a=>a.currentTime=t);TK.forEach(f=>f(t))},
- play(){AN.forEach(a=>{const e=a.effect,n=e.getTiming().iterations;if(n==4||n==9)e.updateTiming({iterations:Infinity});a.currentTime=0;a.play()})},
+ play(r){AN.forEach(a=>{const e=a.effect,n=e.getTiming().iterations;if(n==4||n==9)e.updateTiming({iterations:Infinity});a.playbackRate=r;a.currentTime=0;a.play()})},
+ sync(t){AN.forEach(a=>{if(a.playState!='finished')a.currentTime=t})},
  tick(t){if(t<9000||fn=='T04_Rave')TK.forEach(f=>f(t))}}
 }

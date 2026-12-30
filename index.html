@@ -9,7 +9,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
 <meta name="theme-color" content="#5B2BE0">
 <script>document.documentElement.className="js";window.onerror=function(){if(!window.READY)document.documentElement.className=""}</script>
-<link rel="stylesheet" href="fonts.css">
+<link rel="stylesheet" href="fonts.css?v=2">
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;background:#0E0A1F;overflow:hidden;-webkit-tap-highlight-color:transparent}
@@ -37,10 +37,20 @@ section[hidden]{display:none}
 .js #still{overflow:hidden}
 .js #feed{visibility:hidden}
 .js.rdy #feed{visibility:visible}
-.js:not(.rdy) #hint{visibility:hidden}
 #still{position:fixed;left:0;top:0;right:0;bottom:0;overflow-y:scroll;-webkit-overflow-scrolling:touch;-webkit-scroll-snap-type:y mandatory;scroll-snap-type:y mandatory}
 #still div{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}
 #still img{display:block;width:100%;height:100%;object-fit:contain}
+#start{display:none}
+.js #start{display:flex;position:fixed;left:0;top:0;right:0;bottom:0;z-index:9;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:#5B2BE0;color:#fff;overflow:hidden;cursor:pointer;touch-action:none;transition:transform .42s cubic-bezier(.5,0,.2,1)}
+.js #start.off{transform:translateY(-100%);pointer-events:none}
+#start::before{content:'';position:absolute;width:130vmin;height:130vmin;border-radius:50%;background:#FF6FB5;left:50%;top:50%;margin:-65vmin 0 0 -65vmin}
+#start>*{position:relative}
+#start b{font:900 clamp(30px,9.4vw,52px)/1.05 Unbounded,sans-serif;color:#2A0F7A}
+#open{margin:30px 0 18px;min-width:220px;padding:20px 34px;border:0;border-radius:60px;background:#FFD60A;color:#2A0F7A;font:900 22px/1.1 Unbounded,sans-serif;cursor:pointer;animation:beat .9s ease-in-out infinite alternate}
+#open:disabled{animation:none;opacity:.75}
+#start span{font:500 15px/1.35 Unbounded,sans-serif;color:#2A0F7A}
+@keyframes beat{to{transform:scale(1.07)}}
+@media(prefers-reduced-motion:reduce){#open{animation:none}.js #start{transition:none}}
 </style>
 </head>
 <body>
@@ -50,9 +60,10 @@ section[hidden]{display:none}
 <main id="feed" tabindex="0" aria-label="Слайды рекапа"></main>
 <div id="bar" aria-hidden="true"></div>
 <div id="hint">Свайпни вверх</div>
-<button id="snd" type="button" class="mute" aria-label="Включить звук"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
-<script src="anim.js"></script>
-<script src="slides.js"></script>
+<div id="start"><b>Рекап чата<br>2026</b><button id="open" type="button" disabled>Загружаю</button><span>С музыкой</span></div>
+<button id="snd" type="button" aria-label="Выключить музыку"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path fill="currentColor" d="M4 9h4l5-4v14l-5-4H4z"/><path class="on" d="M16.5 9a4 4 0 0 1 0 6M19 6.5a8 8 0 0 1 0 11"/><path class="off" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+<script src="anim.js?v=2"></script>
+<script src="slides.js?v=2"></script>
 <script>
 // Листалка: каждый слайд занимает экран, анимация запускается, когда до него долистали.
 const feed=document.getElementById('feed'),bar=document.getElementById('bar'),hint=document.getElementById('hint'),snd=document.getElementById('snd');
@@ -75,7 +86,13 @@ function build(v){
   if(s.answer)quiz(v,root);
 }
 function drop(v){stop(v);if(v.st){v.st.remove();v.st=null;v.an=null}}
-function play(v){if(!v.an||calm)return;v.on=true;const t0=performance.now();v.an.play();(function f(){if(!v.on||!v.an)return;v.an.tick(performance.now()-t0);v.raf=requestAnimationFrame(f)})()}
+// Анимация ждёт, пока слайд встал и телефон отдаёт ровные кадры. Если кадр завис, время не перескакивает вперёд.
+const SPEED=.85;
+function play(v){if(!v.an||calm)return;v.on=true;let T=0,last=0,ok=0,run=false;const t0=performance.now();
+  v.raf=requestAnimationFrame(function f(t){if(!v.on||!v.an)return;const d=last?t-last:0;last=t;
+    if(!run){ok=d>0&&d<45?ok+1:0;if(ok>1||performance.now()-t0>600){run=true;v.an.play(SPEED)}}
+    else{if(d>90){T+=45*SPEED;v.an.sync(T)}else T+=d*SPEED;v.an.tick(T)}
+    v.raf=requestAnimationFrame(f)})}
 function stop(v){v.on=false;cancelAnimationFrame(v.raf)}
 function quiz(v,root){
   const opts=[...root.children[4].children];let done=false;
@@ -85,12 +102,11 @@ function quiz(v,root){
       else o.animate([{transform:'translateX(0)'},{transform:'translateX(-14px)'},{transform:'translateX(14px)'},{transform:'translateX(-8px)'},{transform:'translateX(0)'}],{duration:320})};
     o.addEventListener('click',pick);o.addEventListener('keydown',e=>{if(e.key=='Enter'||e.key==' '){e.preventDefault();e.stopPropagation();pick()}})}
 }
-let go=0,land=0,clean=0;
-function place(dy,ease){track.style.transition=ease&&!calm?'transform .4s cubic-bezier(.22,.8,.26,1)':'none';track.style.transform=`translate3d(0,${dy-go*feed.clientHeight}px,0)`}
+let go=0,land=0;
+function place(dy,ease){track.style.transition=ease&&!calm?'transform .32s cubic-bezier(.22,.8,.26,1)':'none';track.style.transform=`translate3d(0,${dy-go*feed.clientHeight}px,0)`}
 function vis(){view.forEach((v,j)=>{v.el.hidden=Math.abs(j-go)>1&&Math.abs(j-cur)>1})}
-function to(i,jump){i=Math.max(0,Math.min(view.length-1,i));const from=cur;go=i;vis();place(0,!jump);if(i==from)return;
-  if(!view[i].st)build(view[i]);clearTimeout(land);land=setTimeout(()=>show(i),jump||calm?0:150);
-  clearTimeout(clean);clean=setTimeout(()=>view.forEach((v,j)=>{if(v.st&&j!=go&&v.played){build(v);v.played=false}}),620)}
+function to(i,jump){i=Math.max(0,Math.min(view.length-1,i));const from=cur;go=i;vis();place(0,!jump);clearTimeout(land);if(i==from)return;
+  if(!view[i].st)build(view[i]);land=setTimeout(()=>show(i),jump||calm?0:310)}
 // Один жест = один слайд: вверх или влево вперёд, вниз или вправо назад.
 let p=null,moved=false;
 feed.addEventListener('pointerdown',e=>{if(!e.isPrimary||e.button)return;p={x:e.clientX,y:e.clientY,t:performance.now(),id:e.pointerId};moved=false});
@@ -106,12 +122,13 @@ function show(i){if(i==cur)return;const old=cur;cur=i;vis();view[i].played=true;
   bar.style.transform=`scaleX(${(i+1)/view.length})`;if(i>0)hint.style.opacity=0;
   view.forEach((v,j)=>{const d=Math.abs(j-i);if(d<=1){if(!v.st)build(v)}else if(d>2)drop(v)});
   if(old>=0&&view[old].st)stop(view[old]);
+  view.forEach((v,j)=>{if(j!=i&&v.played){v.played=false;if(v.st)build(v)}});
   play(view[i]);
   for(let j=i+2;j<i+5&&j<view.length;j++)for(const u of view[j].s.pre){if(!seen.has(u)){seen.add(u);new Image().src=u}}
 }
 const seen=new Set();
-addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,PageDown:1,' ':1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1}[e.key];if(d){e.preventDefault();to(go+d)}});
-let rw=feed.clientWidth,rh=feed.clientHeight,rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(feed.clientWidth==rw&&feed.clientHeight==rh)return;rw=feed.clientWidth;rh=feed.clientHeight;const i=go;place(0,false);view.forEach(v=>v.st&&drop(v));cur=-1;show(i)},180)});
+addEventListener('keydown',e=>{const d={ArrowDown:1,ArrowRight:1,PageDown:1,' ':1,ArrowUp:-1,ArrowLeft:-1,PageUp:-1}[e.key];if(d&&begun){e.preventDefault();to(go+d)}});
+let rw=feed.clientWidth,rh=feed.clientHeight,rt=0;addEventListener('resize',()=>{clearTimeout(rt);rt=setTimeout(()=>{if(feed.clientWidth==rw&&feed.clientHeight==rh)return;rw=feed.clientWidth;rh=feed.clientHeight;const i=go;place(0,false);view.forEach(v=>v.st&&drop(v));cur=-1;begun?show(i):build(view[i])},180)});
 // Музыка: телефон разрешает звук только после касания, поэтому она стартует с первого свайпа или тапа.
 const au=document.getElementById('au');let want=true,live=false;
 document.body.appendChild(au);au.controls=false;
@@ -119,15 +136,18 @@ const load=async()=>{const u=au.getAttribute('src');let b;
   if(u.startsWith('data:')){const s=atob(u.slice(u.indexOf(',')+1)),n=new Uint8Array(s.length);for(let i=0;i<n.length;i++)n[i]=s.charCodeAt(i);b=new Blob([n],{type:'audio/mpeg'})}
   else{const r=await fetch(u);if(!r.ok)return;b=new Blob([await r.arrayBuffer()],{type:'audio/mpeg'})}
   if(au.paused&&!live)au.src=URL.createObjectURL(b)};
-const lab=()=>{const q=au.paused;snd.classList.toggle('mute',q);snd.setAttribute('aria-label',q?'Включить звук':'Выключить звук')};
+const lab=()=>{snd.classList.toggle('mute',!want);snd.setAttribute('aria-label',want?'Выключить музыку':'Включить музыку')};
 const sound=()=>{const r=au.play();return r?r.then(()=>{live=true},()=>{}):0};
-au.addEventListener('play',lab);au.addEventListener('pause',lab);
 au.addEventListener('timeupdate',()=>{if(au.currentTime>157.8)au.currentTime=0});
 for(const t of['pointerup','touchend','click','keydown'])addEventListener(t,e=>{if(want&&!live&&au.paused&&!(e.target.closest&&e.target.closest('#snd')))sound()},true);
-snd.addEventListener('click',()=>{want=au.paused;want?sound():au.pause()});
+snd.addEventListener('click',()=>{want=!want;lab();want?sound():au.pause()});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)au.pause();else if(want&&live)sound()});
 place(0,false);vis();
-Promise.race([document.fonts?document.fonts.ready:0,new Promise(r=>setTimeout(r,1500))]).then(()=>{place(0,false);show(0);window.READY=1;load().catch(()=>{});document.documentElement.classList.add('rdy');const q=document.getElementById('still');q&&q.remove()});
+// Стартовый экран: с этого касания телефон разрешает звук, и музыка идёт уже на первом слайде.
+const start=document.getElementById('start'),go1=document.getElementById('open');let begun=false;
+function begin(){if(begun)return;begun=true;start.classList.add('off');setTimeout(()=>start.remove(),450);if(want)sound();setTimeout(()=>show(0),calm?0:260)}
+Promise.race([document.fonts?document.fonts.ready:0,new Promise(r=>setTimeout(r,1500))]).then(()=>{place(0,false);build(view[0]);window.READY=1;load().catch(()=>{});document.documentElement.classList.add('rdy');const q=document.getElementById('still');q&&q.remove();
+  go1.textContent='Открыть';go1.disabled=false;start.addEventListener('click',begin);start.addEventListener('pointerup',begin);start.addEventListener('touchend',begin)});
 </script>
 </body>
 </html>
